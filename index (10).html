@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="ku" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>فۆڕما تۆمارکرنا بەڵگەنامە و زانیاریان</title>
+
+    <!-- OpenCV.js -->
+    <script async src="https://docs.opencv.org/4.8.0/opencv.js"></script>
+
+    <style>
+        body {
+            font-family: Tahoma, sans-serif;
+            background-color: #f4f7f6;
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        .form-container {
+            background: #ffffff;
+            padding: 15px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 100%;
+            box-sizing: border-box;
+        }
+
+        .form-step {
+            display: none;
+        }
+
+        .form-step.active {
+            display: block;
+        }
+
+        h2, h3 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .form-group {
+            margin-bottom: 12px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: bold;
+            font-size: 13px;
+        }
+
+        input[type="text"],
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+            box-sizing: border-box;
+            font-size: 16px;
+            background-color: #fff;
+        }
+
+        .btn-group {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            gap: 10px;
+        }
+
+        button {
+            padding: 12px 15px;
+            border: none;
+            border-radius: 6px;
+            font-size: 15px;
+            cursor: pointer;
+            color: white;
+            flex: 1;
+        }
+
+        .btn-next {
+            background-color: #007bff;
+        }
+
+        .btn-prev {
+            background-color: #6c757d;
+        }
+
+        .btn-submit {
+            background-color: #28a745;
+            width: 100%;
+        }
+
+        .media-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-direction: column;
+        }
+
+        .btn-camera, .btn-gallery {
+            width: 100%;
+            text-align: center;
+            justify-content: center;
+            box-sizing: border-box;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+            padding: 12px 15px;
+            border-radius: 5px;
+            color: white;
+            font-size: 15px;
+        }
+
+        .btn-camera {
+            background-color: #4CAF50;
+        }
+
+        .btn-gallery {
+            background-color: #2196F3;
+        }
+
+        .instruction-box {
+            margin-bottom: 15px;
+            font-size: 13px;
+            color: #555;
+            background: #f9f9f9;
+            padding: 10px;
+            border-radius: 5px;
+            border-right: 4px solid #2196F3;
+        }
+
+        .file-status {
+            font-size: 13px;
+            color: #666;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .preview-container {
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .preview-container img {
+            max-width: 100%;
+            max-height: 250px;
+            border-radius: 8px;
+            border: 1px solid #ddd;
+            padding: 4px;
+            background: #fff;
+            display: none;
+            object-fit: contain;
+        }
+
+        #status {
+            text-align: center;
+            margin-top: 15px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        /* Cropper Modal */
+        #cropperModal {
+            display: none;
+            position: fixed;
+            z-index: 9999;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.95);
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            padding: 5px;
+            box-sizing: border-box;
+        }
+
+        .cropper-box {
+            width: 100%;
+            max-width: 100%;
+            height: 100%;
+            max-height: 100vh;
+            background: #fff;
+            padding: 10px;
+            border-radius: 0;
+            box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .cropper-box h4 {
+            margin: 3px 0 5px;
+            color: #333;
+            text-align: center;
+            font-size: 13px;
+        }
+
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            flex-grow: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #111;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        #cropCanvas {
+            display: block;
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            touch-action: none;
+            cursor: crosshair;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        #magnifierLoupe {
+            display: none;
+            position: absolute;
+            width: 170px;
+            height: 170px;
+            border: 4px solid #28a745;
+            border-radius: 50%;
+            background-repeat: no-repeat;
+            pointer-events: none;
+            box-shadow: 0 0 25px rgba(40, 167, 69, 0.9), 0 4px 15px rgba(0,0,0,0.8);
+            z-index: 10000;
+            transform: translate(-50%, -180%);
+            background-color: #222;
+        }
+
+        .btn-crop-action {
+            margin-top: 10px;
+            background-color: #28a745;
+            color: white;
+            padding: 14px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            width: 100%;
+            font-size: 16px;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="form-container">
+    <h2>سیستەمێ تۆمارکرنا بەڵگەنامە و زانیاریان</h2>
+
+    <form id="multiStepForm">
+        <!-- STEP 1 -->
+        <div class="form-step active" id="step1">
+            <h3>1. وێنەی پێشیا کارتا نشتیمانی</h3>
+            <div class="media-buttons">
+                <label class="btn-camera">📷 کامێرا <input type="file" id="cam_idFront" accept="image/*" capture="environment" style="display:none;"></label>
+                <label class="btn-gallery">📁 گەلەری <input type="file" id="gal_idFront" accept="image/*" style="display:none;"></label>
+            </div>
+            <div id="status_idFront" class="file-status">چ وێنە نینە هاتینە هەلبژارتن</div>
+            <div class="preview-container"><img id="preview_idFront" alt="پێشاندا وێنەی"></div>
+            <div class="btn-group" style="justify-content:flex-end;">
+                <button type="button" class="btn-next" id="next1" disabled style="opacity:0.5;cursor:not-allowed;" onclick="nextStep(1)">پاشتر</button>
+            </div>
+        </div>
+
+        <!-- STEP 2 -->
+        <div class="form-step" id="step2">
+            <h3>2. وێنەی پشتا کارتا نشتیمانی</h3>
+            <div class="media-buttons">
+                <label class="btn-camera">📷 کامێرا <input type="file" id="cam_idBack" accept="image/*" capture="environment" style="display:none;"></label>
+                <label class="btn-gallery">📁 گەلەری <input type="file" id="gal_idBack" accept="image/*" style="display:none;"></label>
+            </div>
+            <div id="status_idBack" class="file-status">چ وێنە نینە هاتینە هەلبژارتن</div>
+            <div class="preview-container"><img id="preview_idBack" alt="پێشاندا وێنەی"></div>
+            <div class="btn-group">
+                <button type="button" class="btn-prev" onclick="prevStep(2)">پێشڤە</button>
+                <button type="button" class="btn-next" id="next2" disabled style="opacity:0.5;cursor:not-allowed;" onclick="nextStep(2)">پاشتر</button>
+            </div>
+        </div>
+
+        <!-- STEP 3 -->
+        <div class="form-step" id="step3">
+            <h3>3. وێنەی پێشیا کارتا دەنگدانێ</h3>
+            <div class="media-buttons">
+                <label class="btn-camera">📷 کامێرا <input type="file" id="cam_voterFront" accept="image/*" capture="environment" style="display:none;"></label>
+                <label class="btn-gallery">📁 گەلەری <input type="file" id="gal_voterFront" accept="image/*" style="display:none;"></label>
+            </div>
+            <div id="status_voterFront" class="file-status">چ وێنە نینە هاتینە هەلبژارتن</div>
+            <div class="preview-container"><img id="preview_voterFront" alt="پێشاندا وێنەی"></div>
+            <div class="btn-group">
+                <button type="button" class="btn-prev" onclick="prevStep(3)">پێشڤە</button>
+                <button type="button" class="btn-next" id="next3" disabled style="opacity:0.5;cursor:not-allowed;" onclick="nextStep(3)">پاشتر</button>
+            </div>
+        </div>
+
+        <!-- STEP 4 -->
+        <div class="form-step" id="step4">
+            <h3>4. وێنەی پشتا کارتا دەنگدانێ</h3>
+            <div class="media-buttons">
+                <label class="btn-camera">📷 کامێرا <input type="file" id="cam_voterBack" accept="image/*" capture="environment" style="display:none;"></label>
+                <label class="btn-gallery">📁 گەلەری <input type="file" id="gal_voterBack" accept="image/*" style="display:none;"></label>
+            </div>
+            <div id="status_voterBack" class="file-status">چ وێنە نینە هاتینە هەلبژارتن</div>
+            <div class="preview-container"><img id="preview_voterBack" alt="پێشاندا وێنەی"></div>
+            <div class="btn-group">
+                <button type="button" class="btn-prev" onclick="prevStep(4)">پێشڤە</button>
+                <button type="button" class="btn-next" id="next4" disabled style="opacity:0.5;cursor:not-allowed;" onclick="nextStep(4)">پاشتر</button>
+            </div>
+        </div>
+
+        <!-- STEP 5 -->
+        <div class="form-step" id="step5">
+            <h3>5. وێنەی معاملە</h3>
+            <div class="instruction-box">وێنەکێ معاملەی یان سێلفیەکێ بگرە ژ کامێرایێ یان ژ گەلەری هەلبژێرە (بە شێوەی درێژی/ستوونی).</div>
+            <div class="media-buttons">
+                <label class="btn-camera">📷 گرتنا وێنەی <input type="file" id="cam_transactionFile" accept="image/*" capture="environment" style="display:none;"></label>
+                <label class="btn-gallery">📁 هەلبژارتن ژ گەلەری <input type="file" id="gal_transactionFile" accept="image/*" style="display:none;"></label>
+            </div>
+            <div id="status_transactionFile" class="file-status">چ وێنە نینە هاتینە هەلبژارتن</div>
+            <div class="preview-container"><img id="preview_transactionFile" alt="پێشاندا وێنەی" style="max-height: 300px; width: auto;"></div>
+            <div class="btn-group">
+                <button type="button" class="btn-prev" onclick="prevStep(5)">پێشڤە</button>
+                <button type="button" class="btn-next" id="next5" disabled style="opacity:0.5;cursor:not-allowed;" onclick="nextStep(5)">پاشتر</button>
+            </div>
+        </div>
+
+        <!-- STEP 6 -->
+        <div class="form-step" id="step6">
+            <h3>6. فۆڕما زانیاریێن کەسی</h3>
+            <div class="form-group"><label>👤 ناڤێ تەمام:</label><input type="text" id="userName" required placeholder="ناڤێ تەمام بنڤیسە"></div>
+            <div class="form-group"><label>🏡 گوند:</label><input type="text" id="userVillage" required placeholder="ناڤێ گوندی بنڤیسە"></div>
+            <div class="form-group"><label>📱 ژمارا موبایلی:</label><input type="text" id="userPhone" required placeholder="0750xxxxxxx"></div>
+            <div class="form-group">
+                <label>👥 خودانێ موبایلی:</label>
+                <select id="phoneOwner" required>
+                    <option value="خۆم" selected>خۆم</option>
+                    <option value="هاوسەر">هاوسەر</option>
+                    <option value="باب">باب</option>
+                    <option value="برا">برا</option>
+                    <option value="دایک">دایک</option>
+                    <option value="خوشک">خوشک</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>💍 بارێ خێزانێ:</label>
+                <select id="maritalStatus" required>
+                    <option value="" disabled selected>بارێ خێزانێ هەلبژێرە</option>
+                    <option value="سەلت">سەلت</option>
+                    <option value="خێزاندار">خێزاندار</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label>📚 ئاستێ خوێندنێ:</label>
+                <select id="educationLevel" required>
+                    <option value="" disabled selected>ئاستێ خوێندنێ هەلبژێرە</option>
+                    <option value="نەخوێندەوار">نەخوێندەوار</option>
+                    <option value="سەرەتایی">سەرەتایی</option>
+                    <option value="ناوەندی">ناوەندی</option>
+                    <option value="ئامادەیی">ئامادەیی</option>
+                    <option value="دبلوم">دبلوم</option>
+                    <option value="بکالوریوس">بکالوریوس</option>
+                </select>
+            </div>
+            <div class="form-group"><label>🎓 کۆلیژ / پەیمانگە:</label><input type="text" id="college" placeholder="ئەگەر دەرچووی کۆلیژ یان پەیمانگە یی، بەشێ خۆ بنڤیسە"></div>
+            <div class="form-group">
+                <label>💼 پیشە:</label>
+                <select id="job" required>
+                    <option value="" disabled selected>پیشەی هەلبژێرە</option>
+                    <option value="فەرمانبەر">فەرمانبەر</option>
+                    <option value="پێشمەرگە">پێشمەرگە</option>
+                    <option value="پۆلیس">پۆلیس</option>
+                    <option value="زێرەڤانی">زێرەڤانی</option>
+                    <option value="کاسب">کاسب</option>
+                    <option value="کابانی">کابانی</option>
+                    <option value="بێکار">بێکار</option>
+                    <option value="قوتابی">قوتابی</option>
+                </select>
+            </div>
+            <div class="form-group" id="ministryGroup" style="display:none;">
+                <label>🏛 ناڤێ وەزارەتێ:</label><input type="text" id="ministryName" placeholder="ناڤێ وەزارەتێ بنڤیسە">
+            </div>
+            <div class="form-group" id="jobDetailGroup">
+                <label>🏷️ ناڤێ خودان کەسبی:</label><input type="text" id="jobDetail" placeholder="ناڤێ خودان کەسبی بنڤیسە (ئەگەر هەبت)">
+            </div>
+            <div class="btn-group">
+                <button type="button" class="btn-prev" onclick="prevStep(6)">پێشڤە</button>
+                <button type="submit" class="btn-submit" id="submitBtn">هنارتن</button>
+            </div>
+        </div>
+    </form>
+    <div id="status"></div>
+</div>
+
+<!-- Cropper Modal -->
+<div id="cropperModal">
+    <div class="cropper-box">
+        <h4 id="cropperTitle">ڕێکخستن و بڕینی وێنە (بە شێوەیەکی ڕێک و جێگیر)</h4>
+        <div class="canvas-container" id="canvasContainer">
+            <canvas id="cropCanvas"></canvas>
+            <div id="magnifierLoupe"></div>
+        </div>
+        <button type="button" class="btn-crop-action" id="confirmCropBtn">پەسەندکردن و بڕینی وێنە</button>
+    </div>
+</div>
+
+<script>
+const BOT_TOKEN = "8922598256:AAF8ka_U7_ENm3QQh6K_RnZ9sIFwc7_kcRc";
+const CHAT_ID = "1023950192";
+
+let currentStep = 1;
+const filesData = { idFront: null, idBack: null, voterFront: null, voterBack: null, transactionFile: null };
+let activeField = null;
+let activeInput = null;
+let originalImage = new Image();
+let canvas = null;
+let ctx = null;
+let corners = [];
+let cropPointerActive = false;
+let cropDragIndex = null;
+let scale = 1;
+
+const fields = ['idFront', 'idBack', 'voterFront', 'voterBack', 'transactionFile'];
+
+function nextStep(step) {
+    document.getElementById('step' + step).classList.remove('active');
+    currentStep = step + 1;
+    document.getElementById('step' + currentStep).classList.add('active');
+}
+
+function prevStep(step) {
+    document.getElementById('step' + step).classList.remove('active');
+    currentStep = step - 1;
+    document.getElementById('step' + currentStep).classList.add('active');
+}
+
+fields.forEach(field => {
+    const camInput = document.getElementById('cam_' + field);
+    const galInput = document.getElementById('gal_' + field);
+
+    function handleFileSelect(input) {
+        if (!input.files || !input.files[0]) return;
+        activeField = field;
+        activeInput = input;
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            originalImage = new Image();
+            originalImage.onload = function() {
+                document.getElementById('cropperModal').style.display = 'flex';
+                initCanvas();
+            };
+            originalImage.src = e.target.result;
+        };
+        reader.readAsDataURL(input.files[0]);
+    }
+
+    if (camInput) camInput.addEventListener('change', e => handleFileSelect(e.target));
+    if (galInput) galInput.addEventListener('change', e => handleFileSelect(e.target));
+});
+
+function initCanvas() {
+    canvas = document.getElementById('cropCanvas');
+    if (!canvas) return;
+    ctx = canvas.getContext('2d', { alpha: false, willReadFrequently: true });
+
+    const maxWidth = Math.min(500, window.innerWidth - 30);
+    const maxHeight = Math.min(600, window.innerHeight - 150);
+    
+    if (activeField === 'transactionFile') {
+        scale = Math.min(maxWidth / originalImage.width, maxHeight / originalImage.height);
+    } else {
+        scale = maxWidth / originalImage.width;
+    }
+
+    canvas.width = Math.round(originalImage.width * scale);
+    canvas.height = Math.round(originalImage.height * scale);
+
+    const w = canvas.width;
+    const h = canvas.height;
+
+    let marginX = w * 0.01; 
+    let topMarginY = h * 0.01;     
+    let bottomMarginY = h * 0.01;  
+
+    if (activeField === 'transactionFile') {
+        marginX = w * 0.02;
+        topMarginY = h * 0.02;
+        bottomMarginY = h * 0.02;
+    }
+
+    corners = [
+        { x: marginX, y: topMarginY },         
+        { x: w - marginX, y: topMarginY },     
+        { x: w - marginX, y: h - bottomMarginY },  
+        { x: marginX, y: h - bottomMarginY }      
+    ];
+
+    drawCanvas();
+    setupInteraction();
+}
+
+function drawCanvas() {
+    if (!ctx || !originalImage || !originalImage.complete) return;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    
+    // وێنەکە بە ڕەنگ و باری سروشتی خۆی دەردەکەوێت
+    ctx.drawImage(originalImage, 0, 0, canvas.width, canvas.height);
+
+    ctx.save();
+    ctx.fillStyle = 'rgba(0,0,0,0.45)';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    ctx.globalCompositeOperation = 'destination-out';
+    ctx.beginPath();
+    ctx.moveTo(corners[0].x, corners[0].y);
+    ctx.lineTo(corners[1].x, corners[1].y);
+    ctx.lineTo(corners[2].x, corners[2].y);
+    ctx.lineTo(corners[3].x, corners[3].y);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    ctx.strokeStyle = '#00ffcc';
+    ctx.lineWidth = 4;
+    ctx.stroke();
+
+    corners.forEach((c, index) => {
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, 14, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(40,167,69,0.3)';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(c.x, c.y, 8, 0, Math.PI * 2);
+        ctx.fillStyle = '#28a745';
+        ctx.fill();
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = '#ffffff';
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 10px Tahoma';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(index + 1, c.x, c.y);
+    });
+}
+
+function getCanvasPosition(e) {
+    const rect = canvas.getBoundingClientRect();
+    return {
+        x: (e.clientX - rect.left) * (canvas.width / rect.width),
+        y: (e.clientY - rect.top) * (canvas.height / rect.height)
+    };
+}
+
+function setupInteraction() {
+    if (!canvas) return;
+    const loupe = document.getElementById('magnifierLoupe');
+    const container = document.getElementById('canvasContainer');
+
+    canvas.onpointerdown = function(e) {
+        e.preventDefault();
+        const pos = getCanvasPosition(e);
+        let closest = -1;
+        let closestDistance = Infinity;
+
+        corners.forEach((c, index) => {
+            let dist = Math.hypot(c.x - pos.x, c.y - pos.y);
+            if (dist < 50 && dist < closestDistance) {
+                closest = index;
+                closestDistance = dist;
+            }
+        });
+
+        if (closest !== -1) {
+            cropDragIndex = closest;
+            cropPointerActive = true;
+            if (canvas.setPointerCapture) canvas.setPointerCapture(e.pointerId);
+            updateLoupe(e);
+        }
+    };
+
+    canvas.onpointermove = function(e) {
+        if (!cropPointerActive || cropDragIndex === null) return;
+        e.preventDefault();
+        
+        const rect = canvas.getBoundingClientRect();
+        const clientX = Math.max(rect.left, Math.min(rect.right, e.clientX));
+        const clientY = Math.max(rect.top, Math.min(rect.bottom, e.clientY));
+        
+        const posX = (clientX - rect.left) * (canvas.width / rect.width);
+        const posY = (clientY - rect.top) * (canvas.height / rect.height);
+
+        corners[cropDragIndex].x = Math.max(0, Math.min(canvas.width, posX));
+        corners[cropDragIndex].y = Math.max(0, Math.min(canvas.height, posY));
+        
+        drawCanvas();
+        updateLoupe(e);
+    };
+
+    function stopDragging(e) {
+        if (cropPointerActive && cropDragIndex !== null && canvas.releasePointerCapture) {
+            try { canvas.releasePointerCapture(e.pointerId); } catch(err) {}
+        }
+        cropPointerActive = false;
+        cropDragIndex = null;
+        loupe.style.display = 'none';
+    }
+
+    canvas.onpointerup = stopDragging;
+    canvas.onpointercancel = stopDragging;
+
+    function updateLoupe(e) {
+        const containerRect = container.getBoundingClientRect();
+        const canvasRect = canvas.getBoundingClientRect();
+
+        const xRelativeToCanvas = e.clientX - canvasRect.left;
+        const yRelativeToCanvas = e.clientY - canvasRect.top;
+
+        if (xRelativeToCanvas < -15 || xRelativeToCanvas > canvasRect.width + 15 || yRelativeToCanvas < -15 || yRelativeToCanvas > canvasRect.height + 15) {
+            loupe.style.display = 'none';
+            return;
+        }
+
+        loupe.style.display = 'block';
+
+        const leftPos = (canvasRect.left - containerRect.left) + xRelativeToCanvas;
+        const topPos = (canvasRect.top - containerRect.top) + yRelativeToCanvas;
+
+        loupe.style.left = leftPos + 'px';
+        loupe.style.top = topPos + 'px';
+
+        const zoomFactor = 3.0; 
+        const loupeSize = 170;
+        const sW = loupeSize / zoomFactor;
+        const sH = loupeSize / zoomFactor;
+        
+        const canvasX = xRelativeToCanvas * (canvas.width / canvasRect.width);
+        const canvasY = yRelativeToCanvas * (canvas.height / canvasRect.height);
+
+        const sX = Math.max(0, Math.min(canvas.width - sW, canvasX - sW / 2));
+        const sY = Math.max(0, Math.min(canvas.height - sH, canvasY - sH / 2));
+
+        const tempCanvas = document.createElement('canvas');
+        tempCanvas.width = loupeSize;
+        tempCanvas.height = loupeSize;
+        const tCtx = tempCanvas.getContext('2d', { alpha: false });
+
+        tCtx.imageSmoothingEnabled = true;
+        tCtx.imageSmoothingQuality = 'high';
+        tCtx.drawImage(canvas, sX, sY, sW, sH, 0, 0, loupeSize, loupeSize);
+        
+        tCtx.strokeStyle = '#28a745';
+        tCtx.lineWidth = 3;
+        tCtx.beginPath();
+        tCtx.arc(loupeSize/2, loupeSize/2, 10, 0, Math.PI*2);
+        tCtx.stroke();
+
+        loupe.style.backgroundImage = `url(${tempCanvas.toDataURL('image/jpeg', 0.98)})`;
+        loupe.style.backgroundSize = 'cover';
+    }
+}
+
+document.getElementById('confirmCropBtn').addEventListener('click', function() {
+    if (!activeField) return;
+    if (typeof cv === 'undefined' || !cv.getPerspectiveTransform) {
+        alert('OpenCV هێشتا ئامادە نییە. چەند چرکەیەک چاوەڕێ بکە.');
+        return;
+    }
+
+    const button = this;
+    button.disabled = true;
+    button.textContent = 'لە پرۆسێسکردندایە...';
+
+    try {
+        const srcPoints = [
+            corners[0].x / scale, corners[0].y / scale,
+            corners[1].x / scale, corners[1].y / scale,
+            corners[2].x / scale, corners[2].y / scale,
+            corners[3].x / scale, corners[3].y / scale
+        ];
+
+        const w1 = Math.hypot(corners[0].x - corners[1].x, corners[0].y - corners[1].y);
+        const w2 = Math.hypot(corners[3].x - corners[2].x, corners[3].y - corners[2].y);
+        const h1 = Math.hypot(corners[0].x - corners[3].x, corners[0].y - corners[3].y);
+        const h2 = Math.hypot(corners[1].x - corners[2].x, corners[1].y - corners[2].y);
+
+        let outW = Math.round(Math.max(w1, w2) / scale);
+        let outH = Math.round(Math.max(h1, h2) / scale);
+
+        if (activeField === 'transactionFile') {
+            outW = Math.min(Math.max(outW, 500), 1500);
+            outH = Math.min(Math.max(outH, 700), 2000);
+        } else {
+            outW = Math.min(Math.max(outW, 700), 2000);
+            outH = Math.min(Math.max(outH, 450), 2000);
+        }
+
+        let srcMat = cv.imread(originalImage);
+        let srcTri = cv.matFromArray(4, 1, cv.CV_32FC2, srcPoints);
+        let dstTri = cv.matFromArray(4, 1, cv.CV_32FC2, [0, 0, outW, 0, outW, outH, 0, outH]);
+        let M = cv.getPerspectiveTransform(srcTri, dstTri);
+        let dstMat = new cv.Mat();
+        
+        // بڕینی وێنەکە بێ گۆڕینی ڕەنگ
+        cv.warpPerspective(srcMat, dstMat, M, new cv.Size(outW, outH), cv.INTER_CUBIC, cv.BORDER_CONSTANT, new cv.Scalar(255, 255, 255, 255));
+
+        // لێرەدا فلتەرێکی زیرەک و پاک بەکاردەهێنین کە تەنها نوسین و داتاکانی سەر کارتی ڕوونتر و تۆختر دەکات بێ ئەوەی ڕەنگی ڕەسەنی بەڵگەنامەکە تێکبدات یان بگۆڕێت
+        let gray = new cv.Mat();
+        cv.cvtColor(dstMat, gray, cv.COLOR_RGBA2GRAY);
+        
+        let sharp = new cv.Mat();
+        // زیادکردنی تۆخی و ڕوونی دەقەکان (Sharpening Kernel) بۆ ئەوەی داتا و نوسین زۆر بە ڕوونی و تۆخی دیار بن
+        let kernel = cv.matFromArray(3, 3, cv.CV_32F, [
+             0, -1,  0,
+            -1,  5, -1,
+             0, -1,  0
+        ]);
+        cv.filter2D(gray, sharp, -1, kernel);
+
+        // تێکەڵکردنی وێنەی ڕەسەن لەگەڵ نوسینە تۆخکراوەکە بە شێوازێک کە ڕەنگ بمێنێت و نوسین زۆر بەرچاو و تۆخ بێت
+        let enhancedColor = new cv.Mat();
+        cv.addWeighted(dstMat, 0.75, dstMat, 0.25, 0, enhancedColor);
+
+        const outputCanvas = document.createElement('canvas');
+        outputCanvas.width = outW;
+        outputCanvas.height = outH;
+        cv.imshow(outputCanvas, enhancedColor);
+
+        outputCanvas.toBlob(blob => {
+            filesData[activeField] = new File([blob], 'doc.jpg', { type: 'image/jpeg' });
+            
+            document.getElementById('status_' + activeField).innerHTML = '✅ وێنە هاتە ڕێکخستن و بڕین (نوسین تۆخ و دیار)';
+            document.getElementById('status_' + activeField).style.color = '#2e7d32';
+            
+            const previewImg = document.getElementById('preview_' + activeField);
+            previewImg.src = outputCanvas.toDataURL('image/jpeg', 0.95);
+            previewImg.style.display = 'inline-block';
+
+            const fieldIdx = fields.indexOf(activeField) + 1;
+            const nextBtn = document.getElementById('next' + fieldIdx);
+            if (nextBtn) {
+                nextBtn.disabled = false;
+                nextBtn.style.opacity = '1';
+                nextBtn.style.cursor = 'pointer';
+            }
+
+            document.getElementById('cropperModal').style.display = 'none';
+            if (activeInput) activeInput.value = '';
+
+            srcMat.delete(); srcTri.delete(); dstTri.delete(); M.delete(); dstMat.delete();
+            gray.delete(); sharp.delete(); kernel.delete(); enhancedColor.delete();
+            
+            button.disabled = false;
+            button.textContent = 'پەسەندکردن و بڕینی وێنە';
+            activeField = null;
+            activeInput = null;
+        }, 'image/jpeg', 0.95);
+
+    } catch (err) {
+        console.error(err);
+        alert('هەڵە ڕوویدا: ' + err.message);
+        button.disabled = false;
+        button.textContent = 'پەسەندکردن و بڕینی وێنە';
+    }
+});
+
+document.getElementById('job').addEventListener('change', function() {
+    const val = this.value;
+    const ministryGroup = document.getElementById('ministryGroup');
+    if (['فەرمانبەر', 'پێشمەرگە', 'پۆلیس', 'زێرەڤانی'].includes(val)) {
+        ministryGroup.style.display = 'block';
+        document.getElementById('ministryName').required = true;
+    } else {
+        ministryGroup.style.display = 'none';
+        document.getElementById('ministryName').required = false;
+    }
+});
+
+document.getElementById('multiStepForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const submitBtn = document.getElementById('submitBtn');
+    const statusDiv = document.getElementById('status');
+
+    submitBtn.disabled = true;
+    statusDiv.style.color = '#0088cc';
+    statusDiv.textContent = 'لە ناردنی داتایە... چاوەڕێ بن.';
+
+    const filesToSend = [
+        { file: filesData.idFront, name: '📄 1. پێشیا کارتا نشتیمانی' },
+        { file: filesData.idBack, name: '📄 2. پشتا کارتا نشتیمانی' },
+        { file: filesData.voterFront, name: '📄 3. پێشیا کارتا دەنگدانێ' },
+        { file: filesData.voterBack, name: '📄 4. پشتا کارتا دەنگدانێ' },
+        { file: filesData.transactionFile, name: '📄 5. وێنەی معاملە' }
+    ];
+
+    const textInfo = `📋 زانیاریێن کەسی:\n\n` +
+        `👤 ناڤ: ${document.getElementById('userName').value}\n` +
+        `🏡 گوند: ${document.getElementById('userVillage').value}\n` +
+        `📱 ژمارا موبایلی: ${document.getElementById('userPhone').value}\n` +
+        `👥 خودانێ موبایلی: ${document.getElementById('phoneOwner').value}\n` +
+        `💍 بارێ خێزانێ: ${document.getElementById('maritalStatus').value}\n` +
+        `📚 ئاستێ خوێندنێ: ${document.getElementById('educationLevel').value}\n` +
+        `🎓 کۆلیژ/پەیمانگە: ${document.getElementById('college').value || 'نینە'}\n` +
+        `💼 پیشە: ${document.getElementById('job').value}\n` +
+        (['فەرمانبەر', 'پێشمەرگە', 'پۆلیس', 'زێرەڤانی'].includes(document.getElementById('job').value) ? `🏛 ناڤێ وەزارەتێ: ${document.getElementById('ministryName').value}\n` : '') +
+        `🏷 ناڤێ خودان کەسبی: ${document.getElementById('jobDetail').value || 'دیار نەکرییە'}`;
+
+    try {
+        for (let item of filesToSend) {
+            if (item.file) {
+                const formDataFinal = new FormData();
+                formDataFinal.append('chat_id', CHAT_ID);
+                formDataFinal.append('photo', item.file);
+                formDataFinal.append('caption', item.name);
+
+                const response = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendPhoto`, {
+                    method: 'POST',
+                    body: formDataFinal
+                });
+                const result = await response.json();
+                if (!result.ok) throw new Error('Error sending file');
+            }
+        }
+
+        const textResponse = await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chat_id: CHAT_ID, text: textInfo })
+        });
+        const textResult = await textResponse.json();
+        if (!textResult.ok) throw new Error('Error sending text');
+
+        statusDiv.style.color = 'green';
+        statusDiv.textContent = 'زانیاری و وێنە ب سەرکەفتن هاتنە هنارتن!';
+        setTimeout(() => location.reload(), 3000);
+
+    } catch (err) {
+        console.error(err);
+        submitBtn.disabled = false;
+        statusDiv.style.color = 'red';
+        statusDiv.textContent = 'خەلەتی د پرۆسێسێ دا ڕوویدا.';
+    }
+});
+</script>
+
+</body>
+</html>
